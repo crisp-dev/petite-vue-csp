@@ -5,7 +5,6 @@ import {
 import { Block } from './block'
 import { Directive } from './directives'
 import { queueJob } from './scheduler'
-import { inOnce } from './walk'
 import { ExpressionEvaluator, PetiteVueImports } from './types'
 
 export interface Context {
@@ -39,10 +38,6 @@ export const createContext = (
     blocks: [],
     cleanups: [],
     effect: (fn) => {
-      if (inOnce) {
-        queueJob(fn)
-        return fn as any
-      }
       const e: ReactiveEffectRunner = imports.effect(fn, {
         scheduler: () => queueJob(e)
       })
@@ -61,7 +56,6 @@ export const createScopedContext = (ctx: Context, data = {}): Context => {
   const parentScope = ctx.scope
   const mergedScope = Object.create(parentScope)
   Object.defineProperties(mergedScope, Object.getOwnPropertyDescriptors(data))
-  mergedScope.$refs = Object.create(parentScope.$refs)
 
   const reactiveProxy = ctx.reactive(
     new Proxy(mergedScope, {

@@ -1,10 +1,10 @@
 <script type="module">
   import { createApp } from '../src'
 
-  createApp().mount('#app')
+  createApp({ open: true }).mount('#app')
 </script>
 
-<div id="app" v-scope="{ open: true }">
+<div id="app">
   <button @click="open = !open">toggle</button>
   <div v-show="open">ok</div>
 </div>

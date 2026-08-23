@@ -5,9 +5,6 @@ import { toDisplayString } from './directives/text'
 import { nextTick } from './scheduler'
 import { ExpressionEvaluator, PetiteVueImports } from './types'
 
-const escapeRegex = (str: string) =>
-  str.replace(/[-.*+?^${}()|[\]\/\\]/g, '\\$&')
-
 export const createAppWithEvaluator = (evaluate: ExpressionEvaluator) => (
   imports: PetiteVueImports,
   initialData?: any
@@ -17,21 +14,11 @@ export const createAppWithEvaluator = (evaluate: ExpressionEvaluator) => (
   if (initialData) {
     ctx.scope = imports.reactive(initialData)
     bindContextMethods(ctx.scope)
-
-    // handle custom delimiters
-    if (initialData.$delimiters) {
-      const [open, close] = (ctx.delimiters = initialData.$delimiters)
-      ctx.delimitersRE = new RegExp(
-        escapeRegex(open) + '([^]+?)' + escapeRegex(close),
-        'g'
-      )
-    }
   }
 
   // global internal helpers
   ctx.scope.$s = toDisplayString
   ctx.scope.$nextTick = nextTick
-  ctx.scope.$refs = Object.create(null)
 
   let rootBlocks: Block[]
 
@@ -56,32 +43,15 @@ export const createAppWithEvaluator = (evaluate: ExpressionEvaluator) => (
       }
 
       el = el || document.documentElement
-      let roots: Element[]
-      if (el.hasAttribute('v-scope')) {
-        roots = [el]
-      } else {
-        roots = [...el.querySelectorAll(`[v-scope]`)].filter(
-          (root) => !root.matches(`[v-scope] [v-scope]`)
-        )
-      }
-      if (!roots.length) {
-        roots = [el]
-      }
 
-      if (
-        import.meta.env.DEV &&
-        roots.length === 1 &&
-        roots[0] === document.documentElement
-      ) {
+      if (import.meta.env.DEV && el === document.documentElement) {
         console.warn(
           `Mounting on documentElement - this is non-optimal as petite-vue ` +
-            `will be forced to crawl the entire page's DOM. ` +
-            `Consider explicitly marking elements controlled by petite-vue ` +
-            `with \`v-scope\`.`
+            `will be forced to crawl the entire page's DOM.`
         )
       }
 
-      rootBlocks = roots.map((el) => new Block(el, ctx, true))
+      rootBlocks = [new Block(el, ctx, true)]
       return this
     },
 

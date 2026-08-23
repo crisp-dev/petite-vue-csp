@@ -5,24 +5,15 @@ import { bind } from './directives/bind'
 import { on } from './directives/on'
 import { text } from './directives/text'
 import { checkAttr } from './utils'
-import { ref } from './directives/ref'
-import { Context, createScopedContext } from './context'
+import { Context } from './context'
 
 const dirRE = /^(?:v-|:|@)/
 const modifierRE = /\.([\w-]+)/g
 
-export let inOnce = false
-
 export const walk = (node: Node, ctx: Context): ChildNode | null | void => {
   const type = node.nodeType
   if (type === 1) {
-    // Element
     const el = node as Element
-    if (el.hasAttribute('v-pre')) {
-      return
-    }
-
-    checkAttr(el, 'v-cloak')
 
     let exp: string | null
 
@@ -36,38 +27,14 @@ export const walk = (node: Node, ctx: Context): ChildNode | null | void => {
       return _for(el, exp, ctx)
     }
 
-    // v-scope
-    if ((exp = checkAttr(el, 'v-scope')) || exp === '') {
-      const scope = exp ? ctx.evaluate(ctx.scope, exp, el) : {}
-      ctx = createScopedContext(ctx, scope)
-      if (scope.$template) {
-        resolveTemplate(el, scope.$template)
-      }
-    }
-
-    // v-once
-    const hasVOnce = checkAttr(el, 'v-once') != null
-    if (hasVOnce) {
-      inOnce = true
-    }
-
-    // ref
-    if ((exp = checkAttr(el, 'ref'))) {
-      applyDirective(el, ref, `"${exp}"`, ctx)
-    }
-
     // process children first before self attrs
     walkChildren(el, ctx)
 
-    // other directives
+    // other directives (defer v-on so :binds apply first)
     const deferred: [string, string][] = []
     for (const { name, value } of [...el.attributes]) {
-      if (dirRE.test(name) && name !== 'v-cloak') {
-        if (name === 'v-model') {
-          // defer v-model since it relies on :value bindings to be processed
-          // first, but also before v-on listeners (#73)
-          deferred.unshift([name, value])
-        } else if (name[0] === '@' || /^v-on\b/.test(name)) {
+      if (dirRE.test(name)) {
+        if (name[0] === '@' || /^v-on\b/.test(name)) {
           deferred.push([name, value])
         } else {
           processDirective(el, name, value, ctx)
@@ -76,10 +43,6 @@ export const walk = (node: Node, ctx: Context): ChildNode | null | void => {
     }
     for (const [name, value] of deferred) {
       processDirective(el, name, value, ctx)
-    }
-
-    if (hasVOnce) {
-      inOnce = false
     }
   } else if (type === 3) {
     // Text
@@ -140,7 +103,6 @@ const processDirective = (
     arg = argIndex > 0 ? directive.slice(argIndex + 1) : undefined
   }
   if (dir) {
-    if (dir === bind && arg === 'ref') dir = ref
     applyDirective(el, dir, exp, ctx, arg, modifiers)
     el.removeAttribute(raw)
   } else if (import.meta.env.DEV) {
@@ -169,18 +131,4 @@ const applyDirective = (
   if (cleanup) {
     ctx.cleanups.push(cleanup)
   }
-}
-
-const resolveTemplate = (el: Element, template: string) => {
-  if (template[0] === '#') {
-    const templateEl = document.querySelector(template)
-    if (import.meta.env.DEV && !templateEl) {
-      console.error(
-        `template selector ${template} has no matching <template> element.`
-      )
-    }
-    el.appendChild((templateEl as HTMLTemplateElement).content.cloneNode(true))
-    return
-  }
-  el.innerHTML = template
 }

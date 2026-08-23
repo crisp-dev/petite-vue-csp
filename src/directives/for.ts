@@ -3,9 +3,6 @@ import { Block } from '../block'
 import { Context, createScopedContext } from '../context'
 
 const forAliasRE = /([\s\S]*?)\s+(?:in|of)\s+([\s\S]*)/
-const forIteratorRE = /,([^,\}\]]*)(?:,([^,\}\]]*))?$/
-const stripParensRE = /^\(|\)$/g
-const destructureRE = /^[{[]\s*((?:[\w_$]+\s*,?\s*)+)[\]}]$/
 
 type KeyToIndexMap = Map<any, number>
 
@@ -24,35 +21,7 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
   parent.removeChild(el)
 
   const sourceExp = inMatch[2].trim()
-  let valueExp = inMatch[1].trim().replace(stripParensRE, '').trim()
-  let destructureBindings: string[] | undefined
-  let isArrayDestructure = false
-  let indexExp: string | undefined
-  let objIndexExp: string | undefined
-
-  let keyAttr = 'key'
-  let keyExp =
-    el.getAttribute(keyAttr) ||
-    el.getAttribute((keyAttr = ':key')) ||
-    el.getAttribute((keyAttr = 'v-bind:key'))
-  if (keyExp) {
-    el.removeAttribute(keyAttr)
-    if (keyAttr === 'key') keyExp = JSON.stringify(keyExp)
-  }
-
-  let match
-  if ((match = valueExp.match(forIteratorRE))) {
-    valueExp = valueExp.replace(forIteratorRE, '').trim()
-    indexExp = match[1].trim()
-    if (match[2]) {
-      objIndexExp = match[2].trim()
-    }
-  }
-
-  if ((match = valueExp.match(destructureRE))) {
-    destructureBindings = match[1].split(',').map((s) => s.trim())
-    isArrayDestructure = valueExp[0] === '['
-  }
+  const valueExp = inMatch[1].trim()
 
   let mounted = false
   let blocks: Block[]
@@ -74,7 +43,7 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
     } else if (isObject(source)) {
       let i = 0
       for (const key in source) {
-        ctxs.push(createChildContext(map, source[key], i++, key))
+        ctxs.push(createChildContext(map, source[key], i++))
       }
     }
 
@@ -84,27 +53,11 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
   const createChildContext = (
     map: KeyToIndexMap,
     value: any,
-    index: number,
-    objKey?: string
+    index: number
   ): Context => {
-    const data: any = {}
-    if (destructureBindings) {
-      destructureBindings.forEach(
-        (b, i) => (data[b] = value[isArrayDestructure ? i : b])
-      )
-    } else {
-      data[valueExp] = value
-    }
-    if (objKey) {
-      indexExp && (data[indexExp] = objKey)
-      objIndexExp && (data[objIndexExp] = index)
-    } else {
-      indexExp && (data[indexExp] = index)
-    }
-    const childCtx = createScopedContext(ctx, data)
-    const key = keyExp ? childCtx.evaluate(childCtx.scope, keyExp, el) : index
-    map.set(key, index)
-    childCtx.key = key
+    const childCtx = createScopedContext(ctx, { [valueExp]: value })
+    map.set(index, index)
+    childCtx.key = index
     return childCtx
   }
 
@@ -128,7 +81,7 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
           blocks[i].remove()
         }
       }
-      
+
       const nextBlocks: Block[] = []
       let i = childCtxs.length
       let nextBlock: Block | undefined
@@ -150,7 +103,7 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
           if (oldIndex !== i) {
             // moved
             if (
-              blocks[oldIndex + 1] !== nextBlock || 
+              blocks[oldIndex + 1] !== nextBlock ||
               // If the next has moved, it must move too
               prevMovedBlock === nextBlock
             ) {

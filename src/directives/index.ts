@@ -5,7 +5,6 @@ import { on } from './on'
 import { show } from './show'
 import { text } from './text'
 import { html } from './html'
-import { effect } from './effect'
 
 export interface Directive<T = Element> {
   (ctx: DirectiveContext<T>): (() => void) | void
@@ -26,6 +25,5 @@ export const builtInDirectives: Record<string, Directive<any>> = {
   on,
   show,
   text,
-  html,
-  effect
+  html
 }

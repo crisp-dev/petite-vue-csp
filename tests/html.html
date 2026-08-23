@@ -1,9 +1,8 @@
 <script type="module">
   import { createApp } from '../src'
-  createApp().mount()
+  createApp({ ele: '<span>Hello World</span>' }).mount('#app')
 </script>
 
-<div v-scope="{ ele:'<span>Hello World</span>' }">
+<div id="app">
   <p v-html="ele"></p>
 </div>
-

@@ -12,12 +12,12 @@
   store.inc()
 
   createApp({
-    // share it with app scopes
-    store
-  }).mount()
+    store,
+    localCount: 0
+  }).mount('#app')
 </script>
 
-<div v-scope="{ localCount: 0 }">
+<div id="app">
   <p>Global {{ store.count }}</p>
   <button @click="store.inc">increment</button>
 
