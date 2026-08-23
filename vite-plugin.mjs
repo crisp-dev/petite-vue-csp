@@ -1,11 +1,11 @@
 import { parseExpressionAt } from 'acorn'
 import { fullAncestor } from 'acorn-walk'
 import MagicString from 'magic-string'
-import { parseFragment } from 'parse5'
+import { parseFragment, serialize } from 'parse5'
 
 const staticTemplateRE = /\.static\.(?:pug|jade)$/
 const staticModuleRE = /^\s*export default (.*);\s*$/s
-const forAliasRE = /([\s\S]*?)\s+(?:in|of)\s+([\s\S]*)/
+const forAliasRE = /([\s\S]*?)\s+(in|of)\s+([\s\S]*)/
 const interpolationRE = /\{\{([^]+?)\}\}/g
 
 const supportedNodes = new Set([
@@ -73,7 +73,7 @@ const compileExpression = (expression, id) => {
   return `scope=>(${code.toString()})`
 }
 
-const collectInterpolation = (text, expressions) => {
+const makeInterpolationExpression = (text) => {
   let lastIndex = 0
   let match
   const segments = []
@@ -90,29 +90,51 @@ const collectInterpolation = (text, expressions) => {
   if (lastIndex < text.length) {
     segments.push(JSON.stringify(text.slice(lastIndex)))
   }
-  expressions.add(segments.join('+'))
+  return segments.join('+')
 }
 
-const collectExpressions = (html) => {
-  const expressions = new Set()
+const precompileHtml = (html, getId, compress) => {
+  const expressions = new Map()
+  const fragment = parseFragment(html)
   const visit = (node) => {
     if (node.nodeName === '#text') {
-      collectInterpolation(node.value, expressions)
+      const expression = makeInterpolationExpression(node.value)
+      if (expression) {
+        if (compress) {
+          const expressionId = getId(expression)
+          node.value = `{{${expressionId}}}`
+          expressions.set(`$s(${expressionId})`, expression)
+        } else {
+          expressions.set(expression, expression)
+        }
+      }
     }
 
     if (node.attrs) {
-      for (const { name, value } of node.attrs) {
+      for (const attribute of node.attrs) {
+        const { name, value } = attribute
         if (name === 'v-for') {
           const match = value.match(forAliasRE)
           if (!match) throw new Error(`Invalid v-for expression: "${value}"`)
-          expressions.add(match[2].trim())
-        } else if (name === 'key') {
-          expressions.add(JSON.stringify(value))
+          const expression = match[3].trim()
+          if (compress) {
+            const expressionId = getId(expression)
+            attribute.value = `${match[1].trim()} ${match[2]} ${expressionId}`
+            expressions.set(expressionId, expression)
+          } else {
+            expressions.set(expression, expression)
+          }
         } else if (
           value &&
           (name[0] === ':' || name[0] === '@' || name.startsWith('v-'))
         ) {
-          expressions.add(value)
+          if (compress) {
+            const expressionId = getId(value)
+            attribute.value = expressionId
+            expressions.set(expressionId, value)
+          } else {
+            expressions.set(value, value)
+          }
         }
       }
     }
@@ -121,11 +143,25 @@ const collectExpressions = (html) => {
     if (node.content) visit(node.content)
   }
 
-  visit(parseFragment(html))
-  return expressions
+  visit(fragment)
+  return {
+    expressions,
+    html: serialize(fragment)
+  }
 }
 
-export default function precompilePetiteVue() {
+export default function precompilePetiteVue(options = {}) {
+  const compress = options.compress !== false
+  const expressionIds = new Map()
+  const getId = (expression) => {
+    let expressionId = expressionIds.get(expression)
+    if (!expressionId) {
+      expressionId = `p${expressionIds.size.toString(36)}`
+      expressionIds.set(expression, expressionId)
+    }
+    return expressionId
+  }
+
   return {
     name: 'petite-vue-csp-precompile',
     enforce: 'post',
@@ -146,21 +182,21 @@ export default function precompilePetiteVue() {
         this.error(`${id}: cannot read compiled Pug HTML: ${error.message}`)
       }
 
-      let expressions
+      let result
       try {
-        expressions = [...collectExpressions(html)]
+        result = precompileHtml(html, getId, compress)
       } catch (error) {
         this.error(`${id}: ${error.message}`)
       }
 
-      if (!expressions.length) return null
+      if (!result.expressions.size) return null
 
       let registrations
       try {
-        registrations = expressions
+        registrations = [...result.expressions]
           .map(
-            (expression) =>
-              `${JSON.stringify(expression)}:${compileExpression(expression, id)}`
+            ([expressionId, expression]) =>
+              `${JSON.stringify(expressionId)}:${compileExpression(expression, id)}`
           )
           .join(',')
       } catch (error) {
@@ -172,7 +208,7 @@ export default function precompilePetiteVue() {
           `import{registerExpressions as __registerPetiteVueExpressions}` +
           `from"petite-vue-csp/precompiled";` +
           `__registerPetiteVueExpressions({${registrations}});` +
-          code,
+          `export default ${JSON.stringify(result.html)};\n`,
         map: null
       }
     }

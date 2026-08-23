@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import precompilePetiteVue from '../vite-plugin.mjs'
 
-const transform = (html) => {
-  const plugin = precompilePetiteVue()
+const transform = (html, options) => {
+  const plugin = precompilePetiteVue(options)
   return plugin.transform.call(
     {
       error(message) {
@@ -27,6 +27,9 @@ test('precompiles directives, loops and interpolations', () => {
   assert.match(code, /scope\.\$store\.messages/)
   assert.match(code, /scope\.\$s\(\s*scope\.message\.text\s*\)/)
   assert.match(code, /petite-vue-csp\/precompiled/)
+  assert.match(code, /v-if=\\"p0\\"/)
+  assert.match(code, /v-for=\\"message in p2\\"/)
+  assert.doesNotMatch(code, /v-if=\\"\$store/)
 })
 
 test('preserves method receivers and object property names', () => {
@@ -37,6 +40,18 @@ test('preserves method receivers and object property names', () => {
   assert.match(code, /scope\.\$render\.format\(scope\.user\.name\)/)
   assert.match(code, /active:scope\.active/)
   assert.doesNotMatch(code, /scope\.format/)
+})
+
+test('can preserve expression names in generated HTML', () => {
+  const code = transform(
+    `<div v-if="$store.user.active">{{ user.name }}</div>`,
+    { compress: false }
+  )
+
+  assert.match(code, /v-if=\\"\$store\.user\.active\\"/)
+  assert.match(code, /\{\{ user\.name \}\}/)
+  assert.match(code, /"\$store\.user\.active":scope/)
+  assert.doesNotMatch(code, /v-if=\\"p0\\"/)
 })
 
 test('rejects unsupported dynamic functions', () => {

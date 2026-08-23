@@ -1,3 +1,9 @@
 import { Plugin } from 'vite'
 
-export default function precompilePetiteVue(): Plugin
+export interface PetiteVuePrecompileOptions {
+  compress?: boolean
+}
+
+export default function precompilePetiteVue(
+  options?: PetiteVuePrecompileOptions
+): Plugin
