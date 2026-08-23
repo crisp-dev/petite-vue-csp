@@ -4,7 +4,6 @@ import { _for } from './directives/for'
 import { bind } from './directives/bind'
 import { on } from './directives/on'
 import { text } from './directives/text'
-import { evaluate } from './eval'
 import { checkAttr } from './utils'
 import { ref } from './directives/ref'
 import { Context, createScopedContext } from './context'
@@ -39,7 +38,7 @@ export const walk = (node: Node, ctx: Context): ChildNode | null | void => {
 
     // v-scope
     if ((exp = checkAttr(el, 'v-scope')) || exp === '') {
-      const scope = exp ? evaluate(ctx.scope, exp) : {}
+      const scope = exp ? ctx.evaluate(ctx.scope, exp, el) : {}
       ctx = createScopedContext(ctx, scope)
       if (scope.$template) {
         resolveTemplate(el, scope.$template)
@@ -157,7 +156,7 @@ const applyDirective = (
   arg?: string,
   modifiers?: Record<string, true>
 ) => {
-  const get = (e = exp) => evaluate(ctx.scope, e, el)
+  const get = (e = exp) => ctx.evaluate(ctx.scope, e, el)
   const cleanup = dir({
     el,
     get,

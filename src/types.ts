@@ -2,6 +2,8 @@ import { Reactive } from '@vue/reactivity'
 import { effect, stop } from '@vue/reactivity'
 import { remove } from '@vue/shared'
 
+export type ExpressionEvaluator = (scope: any, exp: string, el?: Node) => any
+
 export interface PetiteVueImports {
   reactive: Reactive<any>
   effect: typeof effect

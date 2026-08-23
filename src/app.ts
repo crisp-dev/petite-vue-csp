@@ -3,14 +3,17 @@ import { Directive } from './directives'
 import { bindContextMethods, createContext } from './context'
 import { toDisplayString } from './directives/text'
 import { nextTick } from './scheduler'
-import { PetiteVueImports } from './types'
+import { ExpressionEvaluator, PetiteVueImports } from './types'
 
 const escapeRegex = (str: string) =>
   str.replace(/[-.*+?^${}()|[\]\/\\]/g, '\\$&')
 
-export const createApp = (imports: PetiteVueImports, initialData?: any) => {
+export const createAppWithEvaluator = (evaluate: ExpressionEvaluator) => (
+  imports: PetiteVueImports,
+  initialData?: any
+) => {
   // root context
-  const ctx = createContext(imports)
+  const ctx = createContext(imports, evaluate)
   if (initialData) {
     ctx.scope = imports.reactive(initialData)
     bindContextMethods(ctx.scope)

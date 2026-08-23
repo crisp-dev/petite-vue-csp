@@ -1,5 +1,4 @@
 import { Block } from '../block'
-import { evaluate } from '../eval'
 import { checkAttr } from '../utils'
 import { Context } from '../context'
 
@@ -57,7 +56,7 @@ export const _if = (el: Element, exp: string, ctx: Context) => {
   ctx.effect(() => {
     for (let i = 0; i < branches.length; i++) {
       const { exp, el } = branches[i]
-      if (!exp || evaluate(ctx.scope, exp)) {
+      if (!exp || ctx.evaluate(ctx.scope, exp, el)) {
         if (i !== activeBranchIndex) {
           removeActiveBlock()
           block = new Block(el, ctx)

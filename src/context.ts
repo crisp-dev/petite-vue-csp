@@ -6,7 +6,7 @@ import { Block } from './block'
 import { Directive } from './directives'
 import { queueJob } from './scheduler'
 import { inOnce } from './walk'
-import { PetiteVueImports } from './types'
+import { ExpressionEvaluator, PetiteVueImports } from './types'
 
 export interface Context {
   key?: any
@@ -21,9 +21,14 @@ export interface Context {
   remove: (arr: any[], item: any) => void
   stop: (runner: ReactiveEffectRunner) => void
   reactive: (obj: any) => any
+  evaluate: ExpressionEvaluator
 }
 
-export const createContext = (imports: PetiteVueImports, parent?: Context): Context => {
+export const createContext = (
+  imports: PetiteVueImports,
+  evaluate: ExpressionEvaluator,
+  parent?: Context
+): Context => {
   const ctx: Context = {
     delimiters: ['{{', '}}'],
     delimitersRE: /\{\{([^]+?)\}\}/g,
@@ -46,7 +51,8 @@ export const createContext = (imports: PetiteVueImports, parent?: Context): Cont
     },
     remove: imports.remove,
     stop: imports.stop,
-    reactive: imports.reactive
+    reactive: imports.reactive,
+    evaluate
   }
   return ctx
 }
