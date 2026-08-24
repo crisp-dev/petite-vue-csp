@@ -102,6 +102,15 @@ const bindContextMethods = (scope) => {
 const isArray = Array.isArray;
 const isString = (val) => typeof val === "string";
 const isObject = (val) => val !== null && typeof val === "object";
+const cacheStringFunction = (fn) => {
+  const cache = /* @__PURE__ */ Object.create(null);
+  return (str) => {
+    const hit = cache[str];
+    return hit || (cache[str] = fn(str));
+  };
+};
+const hyphenateRE = /\B([A-Z])/g;
+const hyphenate = cacheStringFunction((str) => str.replace(hyphenateRE, "-$1").toLowerCase());
 function normalizeStyle(value) {
   if (isArray(value)) {
     const res = {};
@@ -180,14 +189,17 @@ const setProp = (el, key, value, prevValue) => {
     const { style } = el;
     if (!value) {
       el.removeAttribute("style");
-    } else if (!isString(value)) {
+    } else if (isString(value)) {
+      if (value !== prevValue)
+        style.cssText = value;
+    } else {
       for (const name in value) {
-        style[name] = (_a = value[name]) != null ? _a : "";
+        setStyle(style, name, (_a = value[name]) != null ? _a : "");
       }
       if (prevValue && !isString(prevValue)) {
         for (const name in prevValue) {
           if (value[name] == null) {
-            style[name] = "";
+            setStyle(style, name, "");
           }
         }
       }
@@ -201,6 +213,18 @@ const setProp = (el, key, value, prevValue) => {
     el.setAttribute(key, value);
   } else {
     el.removeAttribute(key);
+  }
+};
+const importantRE = /\s*!important$/;
+const setStyle = (style, name, value) => {
+  if (isArray(value)) {
+    value.forEach((item) => setStyle(style, name, item));
+  } else if (name.startsWith("--")) {
+    style.setProperty(name, value);
+  } else if (importantRE.test(value)) {
+    style.setProperty(hyphenate(name), value.replace(importantRE, ""), "important");
+  } else {
+    style[name] = value;
   }
 };
 const checkAttr = (el, name) => {

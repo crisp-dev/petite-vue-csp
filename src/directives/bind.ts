@@ -1,5 +1,11 @@
 import { Directive } from '.'
-import { normalizeClass, normalizeStyle, isString } from '@vue/shared'
+import {
+  normalizeClass,
+  normalizeStyle,
+  isString,
+  isArray,
+  hyphenate
+} from '@vue/shared'
 
 const forceAttrRE = /^(spellcheck|draggable|form|list|type)$/
 
@@ -41,14 +47,16 @@ const setProp = (
     const { style } = el as HTMLElement
     if (!value) {
       el.removeAttribute('style')
-    } else if (!isString(value)) {
+    } else if (isString(value)) {
+      if (value !== prevValue) style.cssText = value
+    } else {
       for (const name in value) {
-        style[name as any] = value[name] ?? ''
+        setStyle(style, name, value[name] ?? '')
       }
       if (prevValue && !isString(prevValue)) {
         for (const name in prevValue) {
           if (value[name] == null) {
-            style[name as any] = ''
+            setStyle(style, name, '')
           }
         }
       }
@@ -68,5 +76,27 @@ const setProp = (
     el.setAttribute(key, value)
   } else {
     el.removeAttribute(key)
+  }
+}
+
+const importantRE = /\s*!important$/
+
+const setStyle = (
+  style: CSSStyleDeclaration,
+  name: string,
+  value: string | string[]
+) => {
+  if (isArray(value)) {
+    value.forEach((item) => setStyle(style, name, item))
+  } else if (name.startsWith('--')) {
+    style.setProperty(name, value)
+  } else if (importantRE.test(value)) {
+    style.setProperty(
+      hyphenate(name),
+      value.replace(importantRE, ''),
+      'important'
+    )
+  } else {
+    style[name as any] = value
   }
 }

@@ -17,7 +17,9 @@
   const data = (window.data = reactive({
     id: 'green',
     classes: ['foo', { red: true }],
-    style: { color: 'blue' }
+    style: { color: 'blue' },
+    importantStyle: { backgroundImage: "url('/favicon.ico') !important" },
+    stringStyle: 'color: purple'
   }))
 
   createApp(data).mount('#app')
@@ -31,4 +33,8 @@
   <div style="font-weight: bold" :style="style">
     style binding - this should be blue and bold
   </div>
+  <div :style="importantStyle">
+    important style binding - this should have a background image
+  </div>
+  <div :style="stringStyle">string style binding - this should be purple</div>
 </div>
