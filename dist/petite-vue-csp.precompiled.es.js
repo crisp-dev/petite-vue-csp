@@ -350,6 +350,9 @@ const _for = (el, exp, ctx) => {
   parent.removeChild(el);
   const sourceExp = inMatch[2].trim();
   const valueExp = inMatch[1].trim();
+  const keyExp = el.getAttribute(":key");
+  if (keyExp !== null)
+    el.removeAttribute(":key");
   let mounted = false;
   let blocks;
   let childCtxs;
@@ -375,8 +378,9 @@ const _for = (el, exp, ctx) => {
   };
   const createChildContext = (map, value, index) => {
     const childCtx = createScopedContext(ctx, { [valueExp]: value });
-    map.set(index, index);
-    childCtx.key = index;
+    const key = keyExp === null ? index : ctx.evaluate(childCtx.scope, keyExp, el);
+    map.set(key, index);
+    childCtx.key = key;
     return childCtx;
   };
   const mountBlock = (ctx2, ref) => {
