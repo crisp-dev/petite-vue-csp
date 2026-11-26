@@ -1,6 +1,6 @@
 {
   "name": "petite-vue-csp",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "A petite-vue version that works with unsafe-eval",
   "files": [
     "dist",
@@ -36,7 +36,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/baptistejamin/petite-vue-csp.git"
+    "url": "git+https://github.com/crisp-dev/petite-vue-csp.git"
   },
   "keywords": [
     "vue"
@@ -46,7 +46,7 @@
   "bugs": {
     "url": "https://github.com/vuejs/petite-vue/discussions"
   },
-  "homepage": "https://github.com/baptistejamin/petite-vue-csp#readme",
+  "homepage": "https://github.com/crisp-dev/petite-vue-csp#readme",
   "devDependencies": {
     "@vue/reactivity": "^3.5.17",
     "@vue/shared": "^3.5.17",
