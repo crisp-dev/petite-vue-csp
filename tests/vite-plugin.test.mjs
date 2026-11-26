@@ -60,3 +60,14 @@ test('rejects unsupported dynamic functions', () => {
     /unsupported ArrowFunctionExpression/
   )
 })
+
+test('precompiles v-for keys in compressed and uncompressed templates', () => {
+  const html = `<span v-for="message in messages" :key="message.fingerprint"></span>`
+  const compressed = transform(html)
+  assert.match(compressed, /scope\.message\.fingerprint/)
+  assert.ok(compressed.includes(':key=\\"p1\\"'))
+
+  const uncompressed = transform(html, { compress: false })
+  assert.ok(uncompressed.includes(':key=\\"message.fingerprint\\"'))
+  assert.match(uncompressed, /scope\.message\.fingerprint/)
+})

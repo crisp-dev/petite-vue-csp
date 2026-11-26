@@ -23,6 +23,9 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
   const sourceExp = inMatch[2].trim()
   const valueExp = inMatch[1].trim()
 
+  const keyExp = el.getAttribute(':key')
+  if (keyExp !== null) el.removeAttribute(':key')
+
   let mounted = false
   let blocks: Block[]
   let childCtxs: Context[]
@@ -56,8 +59,12 @@ export const _for = (el: Element, exp: string, ctx: Context) => {
     index: number
   ): Context => {
     const childCtx = createScopedContext(ctx, { [valueExp]: value })
-    map.set(index, index)
-    childCtx.key = index
+    const key =
+      keyExp === null
+        ? index
+        : ctx.evaluate(childCtx.scope, keyExp, el)
+    map.set(key, index)
+    childCtx.key = key
     return childCtx
   }
 
