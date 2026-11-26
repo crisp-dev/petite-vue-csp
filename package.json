@@ -1,6 +1,6 @@
 {
   "name": "petite-vue-csp",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "A petite-vue version that works with unsafe-eval",
   "files": [
     "dist",
